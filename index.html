@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ТП-311</title>
+<style>
+body {
+  margin:0;
+  font-family:'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #3b0a12, #6B0F1A);
+  color: #FFE5E0;
+  text-align:center;
+}
+.page {display:none; min-height:100vh; padding:20px;}
+.active {display:flex; flex-direction:column; justify-content:center; align-items:center;}
+h1 {font-size:36px; margin-bottom:10px;}
+button {padding:12px 25px; margin:10px; border:none; border-radius:12px; background:#FFE5E0; color:#6B0F1A; font-size:16px; cursor:pointer;}
+
+/* Галерея */
+.gallery {display:grid; grid-template-columns:repeat(4,1fr); gap:20px; max-width:800px;}
+.gallery img {width:100%; border-radius:16px; border:4px solid #FFE5E0; box-shadow:0 4px 12px rgba(0,0,0,0.3); transition:0.3s;}
+.gallery img:hover {transform:scale(1.08);}
+
+/* Игра баги */
+.game-area {width:350px; height:250px; background:#FFE5E0; border-radius:16px; position:relative;}
+.bug {width:18px; height:18px; background:red; border-radius:50%; position:absolute; cursor:pointer;}
+
+/* Лабиринт */
+canvas {border-radius:10px; background:#FFE5E0; max-width:95vw; touch-action:none;}
+
+/* 3D конфетти */
+.confetti {position:fixed; top:-10px; transform:rotate3d(1,1,1,45deg); animation:fall 4s linear;}
+@keyframes fall {to{transform:translateY(100vh) rotate(720deg);}}
+</style>
+</head>
+<body>
+
+<!-- Главная -->
+<div id="home" class="page active">
+  <h1>ТП-311 💻</h1>
+  <p>Добро пожаловать в нашу группу!</p>
+  <button onclick="openPage('gallery')">Галерея</button>
+  <button onclick="openPage('game')">Поймай баги</button>
+  <button onclick="openPage('maze')">Лабиринт</button>
+</div>
+
+<!-- Галерея -->
+<div id="gallery" class="page">
+  <h1>Галерея</h1>
+  <div class="gallery">
+    <img src="https://i.postimg.cc/fy8LxQZR/photo-2024-11-06-13-26-29.jpg">
+    <img src="https://i.postimg.cc/CKCwGpHv/photo-2026-03-25-13-14-07.jpg">
+    <img src="https://i.postimg.cc/wvyMDGMJ/photo-2024-11-06-13-20-28.jpg"> 
+    <img src="https://i.postimg.cc/cLtd9n04/photo-2026-02-16-12-11-15.jpg">
+  
+    <img src="https://i.postimg.cc/9Fn7wZJn/photo-2024-11-06-13-14-31-(2).jpg">
+<img src="https://i.postimg.cc/kX05dcjd/photo-2025-03-19-15-09-43.jpg">
+<img src="https://i.postimg.cc/tJr2xJMk/photo-2026-02-16-12-02-40-(2).jpg">
+<img src="https://i.postimg.cc/Gm3Tfz9x/photo-2024-09-25-18-05-01.jpg">
+
+  </div>
+  <button onclick="openPage('home')">Назад</button>
+</div>
+
+<!-- Игра Поймай баги -->
+<div id="game" class="page">
+  <h1>Поймай баги 🐞</h1>
+  <div class="game-area" id="gameArea"></div>
+  <p id="result">Лови все баги!</p>
+  <button onclick="openPage('home')">Назад</button>
+</div>
+
+<!-- Лабиринт -->
+<div id="maze" class="page">
+  <h1>Лабиринт 🧩</h1>
+  <canvas id="mazeCanvas" width="300" height="300"></canvas>
+  <p><span style="color:blue;">Синий</span> — мы, <span style="color:green;">Зелёный</span> — найденный баг</p>
+  <button onclick="openPage('home')">Назад</button>
+</div>
+
+<script>
+/* --- Переходы --- */
+function openPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='game') startGame();
+  if(id==='maze') startMaze();
+}
+
+/* --- Игра Поймай баги --- */
+let bugs = [];
+let bugCount = 15; // больше багов
+
+function startGame(){
+  const area = document.getElementById("gameArea");
+  area.innerHTML = "";
+  bugs = [];
+
+  for(let i=0; i<bugCount; i++){
+    let b = document.createElement("div");
+    b.className = "bug";
+    b.style.top = Math.random() * (area.clientHeight - 20) + "px";
+    b.style.left = Math.random() * (area.clientWidth - 20) + "px";
+
+    b.onclick = () => {
+      b.remove();
+      bugs = bugs.filter(x=>x!==b);
+      if(bugs.length===0){
+        document.getElementById("result").innerText = "Победа! 🎉";
+        confetti();
+      }
+    };
+
+    area.appendChild(b);
+    bugs.push(b);
+
+    // движение багов — медленнее для простоты
+    setInterval(() => {
+      b.style.top = Math.random() * (area.clientHeight - 20) + "px";
+      b.style.left = Math.random() * (area.clientWidth - 20) + "px";
+    }, 1500);
+  }
+}
+
+/* --- Лабиринт --- */
+let canvas, ctx, player, walls, exit, cellSize;
+function startMaze(){
+  canvas=document.getElementById("mazeCanvas");
+  ctx=canvas.getContext("2d");
+  cellSize = Math.min(canvas.width, canvas.height)/15;
+  player={x:1,y:1};
+  exit={x:13,y:13};
+
+  // лабиринт с проходом
+  walls=[
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,0,0,1,0,0,0,1,0,1,0,0,0,0,1],
+    [1,0,1,1,0,1,0,1,0,1,1,1,0,1,1],
+    [1,0,1,0,0,1,0,0,0,0,0,1,0,0,1],
+    [1,0,1,0,1,1,1,1,1,1,0,1,1,0,1],
+    [1,0,0,0,0,0,0,0,0,1,0,0,0,0,1],
+    [1,1,1,1,1,1,0,1,0,1,1,1,1,1,1],
+    [1,0,0,0,0,0,0,1,0,0,0,0,0,0,1],
+    [1,0,1,1,1,1,0,1,1,1,1,1,0,0,1],
+    [1,0,0,0,0,1,0,0,0,0,0,1,0,0,1],
+    [1,1,1,1,0,1,1,1,1,1,0,1,1,0,1],
+    [1,0,0,0,0,0,0,0,0,1,0,0,0,0,1],
+    [1,0,1,1,1,1,1,1,0,1,1,1,1,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  ];
+  drawMaze();
+}
+
+function drawMaze(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle="#6B0F1A";
+  for(let y=0;y<walls.length;y++){
+    for(let x=0;x<walls[y].length;x++){
+      if(walls[y][x]===1) ctx.fillRect(x*cellSize,y*cellSize,cellSize,cellSize);
+    }
+  }
+  ctx.fillStyle="blue"; ctx.fillRect(player.x*cellSize,player.y*cellSize,cellSize,cellSize);
+  ctx.fillStyle="green"; ctx.fillRect(exit.x*cellSize,exit.y*cellSize,cellSize,cellSize);
+}
+
+/* Управление */
+document.addEventListener("keydown",(e)=>{ movePlayer(e.key); });
+
+let startX,startY;
+canvas.addEventListener("touchstart",e=>{ startX=e.touches[0].clientX; startY=e.touches[0].clientY; });
+canvas.addEventListener("touchend",e=>{
+  let dx=e.changedTouches[0].clientX-startX, dy=e.changedTouches[0].clientY-startY;
+  if(Math.abs(dx)>Math.abs(dy)) movePlayer(dx>0?"ArrowRight":"ArrowLeft");
+  else movePlayer(dy>0?"ArrowDown":"ArrowUp");
+});
+
+function movePlayer(key){
+  let nx=player.x, ny=player.y;
+  if(key==="ArrowUp") ny--; if(key==="ArrowDown") ny++;
+  if(key==="ArrowLeft") nx--; if(key==="ArrowRight") nx++;
+  if(nx>=0 && ny>=0 && nx<walls[0].length && ny<walls.length && walls[ny][nx]===0) {player.x=nx; player.y=ny;}
+  drawMaze();
+  if(player.x===exit.x && player.y===exit.y){ confetti(); alert("Ты нашёл баг! 🎉"); startMaze(); }
+}
+
+/* --- Конфетти 3D --- */
+function confetti(){
+  const colors=["#FFD6D6","#FFB3C1","#FFC2D1","#FF8FAB","#FB6F92"];
+  for(let i=0;i<100;i++){
+    let c=document.createElement("div");
+    c.className="confetti";
+    c.style.left=Math.random()*100+"vw";
+    c.style.width=Math.random()*8+4+"px";
+    c.style.height=Math.random()*12+6+"px";
+    c.style.background=colors[Math.floor(Math.random()*colors.length)];
+    c.style.transform=`rotate3d(${Math.random()},${Math.random()},${Math.random()},${Math.random()*360}deg)`;
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),4000);
+  }
+}
+</script>
+
+</body>
+</html>
